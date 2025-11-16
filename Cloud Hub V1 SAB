@@ -1,0 +1,1381 @@
+-- Cloud Hub Script V7 - Debug Fix
+-- Place ce script dans StarterPlayer > StarterPlayerScripts
+
+print("🔵 Script démarré...")
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+
+print("🔵 Services chargés")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+local humanoid = character:WaitForChild("Humanoid")
+
+print("🔵 Player et character chargés")
+
+-- Variables globales
+local savedPosition = nil
+local menuOpen = false
+local noclipEnabled = false
+local speedBoostActive = false
+local jumpBoostActive = false
+local platformAllEnabled = false
+local antiRagdollEnabled = false
+local autoClickEnabled = false
+local selectedPlayer = nil
+local allPlayerPlatforms = {}
+
+-- Connexions
+local antiRagdollConnection
+local autoClickConnection
+local noclipConnection
+local speedConnection
+local jumpConnection
+
+-- Key System
+local CORRECT_KEY = "wnei"
+
+-- Création du GUI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "CloudHubGUI"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+print("🔵 ScreenGui créé")
+
+-- KEY SYSTEM GUI
+local keyFrame = Instance.new("Frame")
+keyFrame.Name = "KeyFrame"
+keyFrame.Size = UDim2.new(0, 400, 0, 250)
+keyFrame.Position = UDim2.new(0.5, -200, 0.5, -125)
+keyFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+keyFrame.BorderSizePixel = 0
+keyFrame.Parent = screenGui
+
+local keyCorner = Instance.new("UICorner")
+keyCorner.CornerRadius = UDim.new(0, 12)
+keyCorner.Parent = keyFrame
+
+local keyStroke = Instance.new("UIStroke")
+keyStroke.Color = Color3.fromRGB(150, 150, 255)
+keyStroke.Thickness = 2
+keyStroke.Parent = keyFrame
+
+local keyTitle = Instance.new("TextLabel")
+keyTitle.Size = UDim2.new(1, 0, 0, 60)
+keyTitle.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+keyTitle.BorderSizePixel = 0
+keyTitle.Text = "☁️ Cloud Hub - Key System"
+keyTitle.TextColor3 = Color3.fromRGB(150, 150, 255)
+keyTitle.TextSize = 20
+keyTitle.Font = Enum.Font.GothamBold
+keyTitle.Parent = keyFrame
+
+local keyTitleCorner = Instance.new("UICorner")
+keyTitleCorner.CornerRadius = UDim.new(0, 12)
+keyTitleCorner.Parent = keyTitle
+
+local keySubtitle = Instance.new("TextLabel")
+keySubtitle.Size = UDim2.new(1, -40, 0, 30)
+keySubtitle.Position = UDim2.new(0, 20, 0, 80)
+keySubtitle.BackgroundTransparency = 1
+keySubtitle.Text = "Enter the key to access Cloud Hub"
+keySubtitle.TextColor3 = Color3.fromRGB(180, 180, 180)
+keySubtitle.TextSize = 14
+keySubtitle.Font = Enum.Font.Gotham
+keySubtitle.Parent = keyFrame
+
+local keyInput = Instance.new("TextBox")
+keyInput.Size = UDim2.new(1, -40, 0, 45)
+keyInput.Position = UDim2.new(0, 20, 0, 120)
+keyInput.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+keyInput.BorderSizePixel = 0
+keyInput.PlaceholderText = "Enter key here..."
+keyInput.PlaceholderColor3 = Color3.fromRGB(100, 100, 100)
+keyInput.Text = ""
+keyInput.TextColor3 = Color3.fromRGB(200, 200, 200)
+keyInput.TextSize = 14
+keyInput.Font = Enum.Font.Gotham
+keyInput.ClearTextOnFocus = false
+keyInput.Parent = keyFrame
+
+local keyInputCorner = Instance.new("UICorner")
+keyInputCorner.CornerRadius = UDim.new(0, 8)
+keyInputCorner.Parent = keyInput
+
+local keyButton = Instance.new("TextButton")
+keyButton.Size = UDim2.new(1, -40, 0, 45)
+keyButton.Position = UDim2.new(0, 20, 0, 180)
+keyButton.BackgroundColor3 = Color3.fromRGB(150, 150, 255)
+keyButton.BorderSizePixel = 0
+keyButton.Text = "Submit Key"
+keyButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyButton.TextSize = 16
+keyButton.Font = Enum.Font.GothamBold
+keyButton.Parent = keyFrame
+
+local keyButtonCorner = Instance.new("UICorner")
+keyButtonCorner.CornerRadius = UDim.new(0, 8)
+keyButtonCorner.Parent = keyButton
+
+local keyStatus = Instance.new("TextLabel")
+keyStatus.Size = UDim2.new(1, 0, 0, 20)
+keyStatus.Position = UDim2.new(0, 0, 1, 5)
+keyStatus.BackgroundTransparency = 1
+keyStatus.Text = ""
+keyStatus.TextColor3 = Color3.fromRGB(255, 100, 100)
+keyStatus.TextSize = 12
+keyStatus.Font = Enum.Font.Gotham
+keyStatus.Parent = keyFrame
+
+print("🔵 Key frame créée")
+
+-- Bouton rond Cloud Hub
+local hubButton = Instance.new("TextButton")
+hubButton.Name = "HubButton"
+hubButton.Size = UDim2.new(0, 60, 0, 60)
+hubButton.Position = UDim2.new(0, 20, 0.5, -30)
+hubButton.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+hubButton.Text = "☁️"
+hubButton.TextColor3 = Color3.fromRGB(150, 150, 255)
+hubButton.TextSize = 28
+hubButton.Font = Enum.Font.GothamBold
+hubButton.BorderSizePixel = 0
+hubButton.Visible = false
+hubButton.Parent = screenGui
+
+local hubCorner = Instance.new("UICorner")
+hubCorner.CornerRadius = UDim.new(1, 0)
+hubCorner.Parent = hubButton
+
+local hubStroke = Instance.new("UIStroke")
+hubStroke.Color = Color3.fromRGB(150, 150, 255)
+hubStroke.Thickness = 2
+hubStroke.Parent = hubButton
+
+print("🔵 Hub button créé")
+
+-- Menu principal
+local mainMenu = Instance.new("Frame")
+mainMenu.Name = "MainMenu"
+mainMenu.Size = UDim2.new(0, 600, 0, 450)
+mainMenu.Position = UDim2.new(0.5, -300, 0.5, -225)
+mainMenu.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+mainMenu.BorderSizePixel = 0
+mainMenu.Visible = false
+mainMenu.ClipsDescendants = true
+mainMenu.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 12)
+mainCorner.Parent = mainMenu
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Color = Color3.fromRGB(150, 150, 255)
+mainStroke.Thickness = 1
+mainStroke.Transparency = 0.5
+mainStroke.Parent = mainMenu
+
+-- Header
+local header = Instance.new("Frame")
+header.Name = "Header"
+header.Size = UDim2.new(1, 0, 0, 50)
+header.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+header.BorderSizePixel = 0
+header.Parent = mainMenu
+
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = UDim.new(0, 12)
+headerCorner.Parent = header
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -100, 1, 0)
+title.Position = UDim2.new(0, 15, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "☁️ Cloud Hub"
+title.TextColor3 = Color3.fromRGB(150, 150, 255)
+title.TextSize = 22
+title.Font = Enum.Font.GothamBold
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = header
+
+local subtitle = Instance.new("TextLabel")
+subtitle.Size = UDim2.new(1, -100, 0.5, 0)
+subtitle.Position = UDim2.new(0, 15, 0.5, 0)
+subtitle.BackgroundTransparency = 1
+subtitle.Text = "Premium Experience"
+subtitle.TextColor3 = Color3.fromRGB(100, 100, 150)
+subtitle.TextSize = 12
+subtitle.Font = Enum.Font.Gotham
+subtitle.TextXAlignment = Enum.TextXAlignment.Left
+subtitle.Parent = header
+
+local closeButton = Instance.new("TextButton")
+closeButton.Size = UDim2.new(0, 35, 0, 35)
+closeButton.Position = UDim2.new(1, -45, 0, 7)
+closeButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+closeButton.Text = "×"
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeButton.TextSize = 24
+closeButton.Font = Enum.Font.GothamBold
+closeButton.BorderSizePixel = 0
+closeButton.Parent = header
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 8)
+closeCorner.Parent = closeButton
+
+-- Tabs Container
+local tabsContainer = Instance.new("Frame")
+tabsContainer.Size = UDim2.new(0, 140, 1, -60)
+tabsContainer.Position = UDim2.new(0, 10, 0, 55)
+tabsContainer.BackgroundTransparency = 1
+tabsContainer.Parent = mainMenu
+
+local tabsLayout = Instance.new("UIListLayout")
+tabsLayout.Padding = UDim.new(0, 5)
+tabsLayout.Parent = tabsContainer
+
+-- Content Container
+local contentContainer = Instance.new("ScrollingFrame")
+contentContainer.Size = UDim2.new(1, -165, 1, -65)
+contentContainer.Position = UDim2.new(0, 155, 0, 60)
+contentContainer.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+contentContainer.BorderSizePixel = 0
+contentContainer.ScrollBarThickness = 4
+contentContainer.ScrollBarImageColor3 = Color3.fromRGB(150, 150, 255)
+contentContainer.Parent = mainMenu
+
+local contentCorner = Instance.new("UICorner")
+contentCorner.CornerRadius = UDim.new(0, 8)
+contentCorner.Parent = contentContainer
+
+local contentLayout = Instance.new("UIListLayout")
+contentLayout.Padding = UDim.new(0, 8)
+contentLayout.Parent = contentContainer
+
+print("🔵 Menu principal créé")
+
+-- Tabs
+local tabs = {
+    {name = "Movement", icon = "🚀"},
+    {name = "Combat", icon = "⚔️"},
+    {name = "Visual", icon = "👁️"},
+    {name = "Admin", icon = "👑"},
+    {name = "Misc", icon = "⚙️"}
+}
+
+local currentTab = "Movement"
+local tabButtons = {}
+
+-- Fonctions
+local function setupAntiReset()
+    humanoid.Died:Connect(function()
+        wait(0.1)
+        if character and humanoid then
+            humanoid.Health = humanoid.MaxHealth
+        end
+    end)
+end
+
+setupAntiReset()
+
+local function updateCharacter()
+    character = player.Character
+    if character then
+        humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+        humanoid = character:WaitForChild("Humanoid")
+        setupAntiReset()
+    end
+end
+
+player.CharacterAdded:Connect(updateCharacter)
+
+local function setupAntiRagdoll()
+    if antiRagdollConnection then antiRagdollConnection:Disconnect() end
+    
+    antiRagdollConnection = RunService.Heartbeat:Connect(function()
+        if character and humanoid and humanoid.Health > 0 and antiRagdollEnabled then
+            for _, part in pairs(character:GetDescendants()) do
+                if part:IsA("Motor6D") then
+                    part.Enabled = true
+                end
+                if part:IsA("BallSocketConstraint") or part:IsA("HingeConstraint") then
+                    part.Enabled = false
+                end
+            end
+            
+            if humanoid:GetState() == Enum.HumanoidStateType.Physics or 
+               humanoid:GetState() == Enum.HumanoidStateType.Ragdoll then
+                humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+            end
+            
+            humanoid.PlatformStand = false
+            
+            if humanoidRootPart then
+                humanoidRootPart.AssemblyLinearVelocity = Vector3.new(
+                    humanoidRootPart.AssemblyLinearVelocity.X * 0.3,
+                    humanoidRootPart.AssemblyLinearVelocity.Y,
+                    humanoidRootPart.AssemblyLinearVelocity.Z * 0.3
+                )
+            end
+        end
+    end)
+end
+
+-- Fonction pour créer un toggle
+local function createToggle(text, parentFrame, callback)
+    local toggleFrame = Instance.new("Frame")
+    toggleFrame.Size = UDim2.new(1, -20, 0, 45)
+    toggleFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+    toggleFrame.BorderSizePixel = 0
+    toggleFrame.Parent = parentFrame
+    
+    local toggleCorner = Instance.new("UICorner")
+    toggleCorner.CornerRadius = UDim.new(0, 8)
+    toggleCorner.Parent = toggleFrame
+    
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -70, 1, 0)
+    label.Position = UDim2.new(0, 15, 0, 0)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = Color3.fromRGB(200, 200, 200)
+    label.TextSize = 14
+    label.Font = Enum.Font.Gotham
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = toggleFrame
+    
+    local toggle = Instance.new("TextButton")
+    toggle.Size = UDim2.new(0, 50, 0, 25)
+    toggle.Position = UDim2.new(1, -60, 0.5, -12.5)
+    toggle.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    toggle.Text = ""
+    toggle.BorderSizePixel = 0
+    toggle.Parent = toggleFrame
+    
+    local toggleCorner2 = Instance.new("UICorner")
+    toggleCorner2.CornerRadius = UDim.new(1, 0)
+    toggleCorner2.Parent = toggle
+    
+    local indicator = Instance.new("Frame")
+    indicator.Size = UDim2.new(0, 21, 0, 21)
+    indicator.Position = UDim2.new(0, 2, 0.5, -10.5)
+    indicator.BackgroundColor3 = Color3.fromRGB(100, 100, 120)
+    indicator.BorderSizePixel = 0
+    indicator.Parent = toggle
+    
+    local indicatorCorner = Instance.new("UICorner")
+    indicatorCorner.CornerRadius = UDim.new(1, 0)
+    indicatorCorner.Parent = indicator
+    
+    local state = false
+    
+    toggle.MouseButton1Click:Connect(function()
+        state = not state
+        callback(state, label)
+        
+        if state then
+            TweenService:Create(toggle, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(150, 150, 255)}):Play()
+            TweenService:Create(indicator, TweenInfo.new(0.2), {
+                Position = UDim2.new(1, -23, 0.5, -10.5),
+                BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+            }):Play()
+        else
+            TweenService:Create(toggle, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(50, 50, 60)}):Play()
+            TweenService:Create(indicator, TweenInfo.new(0.2), {
+                Position = UDim2.new(0, 2, 0.5, -10.5),
+                BackgroundColor3 = Color3.fromRGB(100, 100, 120)
+            }):Play()
+        end
+    end)
+    
+    task.wait()
+    contentContainer.CanvasSize = UDim2.new(0, 0, 0, contentLayout.AbsoluteContentSize.Y + 10)
+    
+    return toggleFrame
+end
+
+-- Fonction pour créer un bouton
+local function createButton(text, parentFrame, callback)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1, -20, 0, 45)
+    button.BackgroundColor3 = Color3.fromRGB(150, 150, 255)
+    button.Text = text
+    button.TextColor3 = Color3.fromRGB(255, 255, 255)
+    button.TextSize = 14
+    button.Font = Enum.Font.GothamBold
+    button.BorderSizePixel = 0
+    button.Parent = parentFrame
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 8)
+    btnCorner.Parent = button
+    
+    button.MouseButton1Click:Connect(callback)
+    
+    button.MouseEnter:Connect(function()
+        TweenService:Create(button, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(170, 170, 255)}):Play()
+    end)
+    
+    button.MouseLeave:Connect(function()
+        TweenService:Create(button, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(150, 150, 255)}):Play()
+    end)
+    
+    task.wait()
+    contentContainer.CanvasSize = UDim2.new(0, 0, 0, contentLayout.AbsoluteContentSize.Y + 10)
+    
+    return button
+end
+
+-- Load tab content
+local function loadTabContent(tabName)
+    for _, child in pairs(contentContainer:GetChildren()) do
+        if child:IsA("Frame") or child:IsA("TextButton") then
+            child:Destroy()
+        end
+    end
+    
+    if tabName == "Movement" then
+        createToggle("⚡ Speed Boost", contentContainer, function(state)
+            speedBoostActive = state
+            
+            if speedConnection then speedConnection:Disconnect() speedConnection = nil end
+            
+            if state then
+                humanoid.WalkSpeed = 150
+                speedConnection = RunService.Heartbeat:Connect(function()
+                    if humanoid and character and speedBoostActive then
+                        humanoid.WalkSpeed = 150
+                    end
+                end)
+            else
+                humanoid.WalkSpeed = 16
+            end
+        end)
+        
+        createToggle("⬆️ Jump Boost", contentContainer, function(state)
+            jumpBoostActive = state
+            
+            if jumpConnection then jumpConnection:Disconnect() jumpConnection = nil end
+            
+            if state then
+                humanoid.JumpPower = 200
+                jumpConnection = RunService.Heartbeat:Connect(function()
+                    if humanoid and character and jumpBoostActive then
+                        humanoid.JumpPower = 200
+                    end
+                end)
+            else
+                humanoid.JumpPower = 50
+            end
+        end)
+        
+        createToggle("👻 Noclip (All)", contentContainer, function(state)
+            noclipEnabled = state
+            
+            if noclipConnection then noclipConnection:Disconnect() noclipConnection = nil end
+            
+            if state then
+                noclipConnection = RunService.Stepped:Connect(function()
+                    if character and noclipEnabled then
+                        for _, part in pairs(character:GetDescendants()) do
+                            if part:IsA("BasePart") then
+                                part.CanCollide = false
+                            end
+                        end
+                    end
+                end)
+            else
+                if character then
+                    for _, part in pairs(character:GetDescendants()) do
+                        if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+                            part.CanCollide = true
+                        end
+                    end
+                end
+            end
+        end)
+        
+        createToggle("🚫 No Collision (Players)", contentContainer, function(state)
+            local noCollisionConnection
+            
+            if state then
+                noCollisionConnection = RunService.Heartbeat:Connect(function()
+                    if character then
+                        for _, otherPlayer in pairs(Players:GetPlayers()) do
+                            if otherPlayer ~= player and otherPlayer.Character then
+                                for _, part in pairs(otherPlayer.Character:GetDescendants()) do
+                                    if part:IsA("BasePart") then
+                                        part.CanCollide = false
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end)
+            else
+                if noCollisionConnection then
+                    noCollisionConnection:Disconnect()
+                end
+                
+                for _, otherPlayer in pairs(Players:GetPlayers()) do
+                    if otherPlayer ~= player and otherPlayer.Character then
+                        for _, part in pairs(otherPlayer.Character:GetDescendants()) do
+                            if part:IsA("BasePart") then
+                                part.CanCollide = true
+                            end
+                        end
+                    end
+                end
+            end
+        end)
+        
+        createButton("💾 Set Position", contentContainer, function()
+            if humanoidRootPart then
+                savedPosition = humanoidRootPart.CFrame
+                print("✅ Position saved!")
+            end
+        end)
+        
+        createButton("📍 TP Saved (Instant)", contentContainer, function()
+            if savedPosition and humanoidRootPart then
+                -- Méthode anti-rollback : désactiver temporairement l'humanoid
+                humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+                humanoidRootPart.CFrame = savedPosition
+                task.wait(0.1)
+                humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+                print("📍 Téléporté!")
+            end
+        end)
+        
+        createButton("📍 TP Saved (Smooth)", contentContainer, function()
+            if savedPosition and humanoidRootPart then
+                -- Téléportation progressive anti-rollback
+                local startPos = humanoidRootPart.Position
+                local endPos = savedPosition.Position
+                local distance = (endPos - startPos).Magnitude
+                local steps = math.ceil(distance / 50) -- 50 studs par step
+                
+                for i = 1, steps do
+                    if not humanoidRootPart then break end
+                    local alpha = i / steps
+                    local newPos = startPos:Lerp(endPos, alpha)
+                    humanoidRootPart.CFrame = CFrame.new(newPos)
+                    task.wait(0.05)
+                end
+                
+                humanoidRootPart.CFrame = savedPosition
+                print("📍 Téléporté (smooth)!")
+            end
+        end)
+        
+        createButton("🚶 Walk Saved", contentContainer, function()
+            if savedPosition and humanoidRootPart then
+                local tempSpeed = humanoid.WalkSpeed
+                humanoid.WalkSpeed = 50
+                humanoid:MoveTo(savedPosition.Position)
+                task.wait(1)
+                humanoid.WalkSpeed = tempSpeed
+            end
+        end)
+        
+        createToggle("🚀 Platform All Players", contentContainer, function(state)
+            platformAllEnabled = state
+            
+            if state then
+                -- Créer une platform pour TOI aussi
+                if humanoidRootPart then
+                    local myPlatform = Instance.new("Part")
+                    myPlatform.Name = "CloudPlatform_" .. player.Name
+                    myPlatform.Size = Vector3.new(10, 1, 10)
+                    myPlatform.Position = humanoidRootPart.Position + Vector3.new(0, 300, 0)
+                    myPlatform.Anchored = true
+                    myPlatform.CanCollide = true
+                    myPlatform.Color = Color3.fromRGB(100, 255, 100)
+                    myPlatform.Material = Enum.Material.Neon
+                    myPlatform.Transparency = 0.2
+                    myPlatform.Parent = Workspace
+                    allPlayerPlatforms[player.Name] = myPlatform
+                    
+                    humanoidRootPart.CFrame = CFrame.new(myPlatform.Position + Vector3.new(0, 3, 0))
+                    humanoidRootPart.Anchored = true
+                    
+                    print("✅ Platform créée pour TOI!")
+                end
+                
+                -- Créer des platforms pour les autres
+                for _, plr in pairs(Players:GetPlayers()) do
+                    if plr ~= player and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                        local hrp = plr.Character.HumanoidRootPart
+                        local platform = Instance.new("Part")
+                        platform.Name = "CloudPlatform_" .. plr.Name
+                        platform.Size = Vector3.new(10, 1, 10)
+                        platform.Position = hrp.Position + Vector3.new(0, 300, 0)
+                        platform.Anchored = true
+                        platform.CanCollide = true
+                        platform.Color = Color3.fromRGB(150, 150, 255)
+                        platform.Material = Enum.Material.Neon
+                        platform.Transparency = 0.2
+                        platform.Parent = Workspace
+                        allPlayerPlatforms[plr.Name] = platform
+                        
+                        hrp.CFrame = CFrame.new(platform.Position + Vector3.new(0, 3, 0))
+                        hrp.Anchored = true
+                        
+                        print("Platform créée pour:", plr.Name)
+                    end
+                end
+            else
+                -- Détruire toutes les platforms
+                for name, platform in pairs(allPlayerPlatforms) do
+                    local plr = Players:FindFirstChild(name)
+                    if plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                        plr.Character.HumanoidRootPart.Anchored = false
+                    end
+                    if platform then platform:Destroy() end
+                end
+                allPlayerPlatforms = {}
+                print("❌ Toutes les platforms détruites")
+            end
+        end)
+        
+        createToggle("🚫 No Collision", contentContainer, function(state)
+            if character then
+                for _, part in pairs(character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        if state then
+                            part.CanCollide = false
+                        else
+                            if part.Name ~= "HumanoidRootPart" then
+                                part.CanCollide = true
+                            end
+                        end
+                    end
+                end
+            end
+        end)
+        
+        createToggle("👻 Invisible", contentContainer, function(state)
+            if character then
+                for _, part in pairs(character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.Transparency = state and 1 or 0
+                    end
+                    if part:IsA("Decal") or part:IsA("Texture") then
+                        part.Transparency = state and 1 or 0
+                    end
+                end
+                
+                -- Garder la face visible si besoin
+                local head = character:FindFirstChild("Head")
+                if head then
+                    local face = head:FindFirstChildOfClass("Decal")
+                    if face then
+                        face.Transparency = state and 1 or 0
+                    end
+                end
+            end
+        end)
+        
+    elseif tabName == "Combat" then
+        createToggle("🛡️ Anti-Ragdoll", contentContainer, function(state)
+            antiRagdollEnabled = state
+            
+            if state then
+                setupAntiRagdoll()
+            else
+                if antiRagdollConnection then antiRagdollConnection:Disconnect() antiRagdollConnection = nil end
+            end
+        end)
+        
+        createToggle("🖱️ Auto Click", contentContainer, function(state)
+            autoClickEnabled = state
+            
+            if state then
+                if autoClickConnection then autoClickConnection:Disconnect() end
+                autoClickConnection = RunService.Heartbeat:Connect(function()
+                    if autoClickEnabled then
+                        mouse1click()
+                    end
+                end)
+            else
+                if autoClickConnection then autoClickConnection:Disconnect() autoClickConnection = nil end
+            end
+        end)
+        
+    elseif tabName == "Visual" then
+        createToggle("👁️ X-Ray", contentContainer, function(state)
+            for _, obj in pairs(Workspace:GetDescendants()) do
+                if obj:IsA("BasePart") and not obj:IsDescendantOf(character) then
+                    local isPlayer = false
+                    for _, plr in pairs(Players:GetPlayers()) do
+                        if plr.Character and obj:IsDescendantOf(plr.Character) then
+                            isPlayer = true
+                            break
+                        end
+                    end
+                    
+                    if not isPlayer then
+                        if state then
+                            if not obj:GetAttribute("OriginalTransparency") then
+                                obj:SetAttribute("OriginalTransparency", obj.Transparency)
+                            end
+                            obj.Transparency = 0.7
+                        else
+                            local originalTrans = obj:GetAttribute("OriginalTransparency")
+                            if originalTrans then
+                                obj.Transparency = originalTrans
+                                obj:SetAttribute("OriginalTransparency", nil)
+                            end
+                        end
+                    end
+                end
+            end
+        end)
+        
+        createToggle("👤 ESP", contentContainer, function(state)
+            for _, plr in pairs(Players:GetPlayers()) do
+                if plr ~= player and plr.Character then
+                    for _, part in pairs(plr.Character:GetDescendants()) do
+                        if part.Name == "ESPBox" or part.Name == "NameESP" then
+                            part:Destroy()
+                        end
+                    end
+                    
+                    if state then
+                        for _, part in pairs(plr.Character:GetChildren()) do
+                            if part:IsA("BasePart") then
+                                local box = Instance.new("BoxHandleAdornment")
+                                box.Name = "ESPBox"
+                                box.Size = part.Size
+                                box.Color3 = Color3.fromRGB(150, 150, 255)
+                                box.Transparency = 0.5
+                                box.AlwaysOnTop = true
+                                box.Adornee = part
+                                box.ZIndex = 1
+                                box.Parent = part
+                            end
+                        end
+                        
+                        local head = plr.Character:FindFirstChild("Head")
+                        if head then
+                            local billboard = Instance.new("BillboardGui")
+                            billboard.Name = "NameESP"
+                            billboard.Size = UDim2.new(0, 200, 0, 50)
+                            billboard.StudsOffset = Vector3.new(0, 3, 0)
+                            billboard.AlwaysOnTop = true
+                            billboard.Parent = head
+                            
+                            local nameLabel = Instance.new("TextLabel")
+                            nameLabel.Size = UDim2.new(1, 0, 1, 0)
+                            nameLabel.BackgroundTransparency = 1
+                            nameLabel.Text = plr.Name
+                            nameLabel.TextColor3 = Color3.fromRGB(150, 150, 255)
+                            nameLabel.TextStrokeTransparency = 0
+                            nameLabel.TextSize = 16
+                            nameLabel.Font = Enum.Font.GothamBold
+                            nameLabel.Parent = billboard
+                        end
+                    end
+                end
+            end
+        end)
+        
+    elseif tabName == "Admin" then
+        -- IMPORTANT : Player Selector en PREMIER avec ZIndex élevé
+        local selectorFrame = Instance.new("Frame")
+        selectorFrame.Size = UDim2.new(1, -20, 0, 55)
+        selectorFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+        selectorFrame.BorderSizePixel = 0
+        selectorFrame.ZIndex = 100
+        selectorFrame.Parent = contentContainer
+        
+        local selectorCorner = Instance.new("UICorner")
+        selectorCorner.CornerRadius = UDim.new(0, 8)
+        selectorCorner.Parent = selectorFrame
+        
+        local selectorLabel = Instance.new("TextLabel")
+        selectorLabel.Size = UDim2.new(0.3, 0, 1, 0)
+        selectorLabel.Position = UDim2.new(0, 15, 0, 0)
+        selectorLabel.BackgroundTransparency = 1
+        selectorLabel.Text = "👤 Target:"
+        selectorLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+        selectorLabel.TextSize = 14
+        selectorLabel.Font = Enum.Font.GothamBold
+        selectorLabel.TextXAlignment = Enum.TextXAlignment.Left
+        selectorLabel.ZIndex = 100
+        selectorLabel.Parent = selectorFrame
+        
+        local dropdown = Instance.new("TextButton")
+        dropdown.Size = UDim2.new(0.65, 0, 0, 40)
+        dropdown.Position = UDim2.new(0.33, 0, 0.5, -20)
+        dropdown.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+        dropdown.Text = "Select Player..."
+        dropdown.TextColor3 = Color3.fromRGB(200, 200, 200)
+        dropdown.TextSize = 13
+        dropdown.Font = Enum.Font.GothamBold
+        dropdown.BorderSizePixel = 0
+        dropdown.ZIndex = 101
+        dropdown.Parent = selectorFrame
+        
+        local dropdownCorner = Instance.new("UICorner")
+        dropdownCorner.CornerRadius = UDim.new(0, 8)
+        dropdownCorner.Parent = dropdown
+        
+        -- Liste déroulante dans un Frame séparé pour éviter le clipping
+        local dropdownContainer = Instance.new("Frame")
+        dropdownContainer.Size = UDim2.new(0.65, 0, 0, 0)
+        dropdownContainer.Position = UDim2.new(0.33, 0, 1, 5)
+        dropdownContainer.BackgroundTransparency = 1
+        dropdownContainer.ClipsDescendants = false
+        dropdownContainer.ZIndex = 200
+        dropdownContainer.Parent = selectorFrame
+        
+        local dropdownList = Instance.new("ScrollingFrame")
+        dropdownList.Size = UDim2.new(1, 0, 0, 0)
+        dropdownList.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+        dropdownList.BorderSizePixel = 0
+        dropdownList.Visible = false
+        dropdownList.ScrollBarThickness = 6
+        dropdownList.ScrollBarImageColor3 = Color3.fromRGB(150, 150, 255)
+        dropdownList.CanvasSize = UDim2.new(0, 0, 0, 0)
+        dropdownList.ZIndex = 201
+        dropdownList.Parent = dropdownContainer
+        
+        local dropdownListCorner = Instance.new("UICorner")
+        dropdownListCorner.CornerRadius = UDim.new(0, 8)
+        dropdownListCorner.Parent = dropdownList
+        
+        local dropdownListStroke = Instance.new("UIStroke")
+        dropdownListStroke.Color = Color3.fromRGB(150, 150, 255)
+        dropdownListStroke.Thickness = 1
+        dropdownListStroke.Parent = dropdownList
+        
+        local dropdownLayout = Instance.new("UIListLayout")
+        dropdownLayout.Padding = UDim.new(0, 2)
+        dropdownLayout.Parent = dropdownList
+        
+        local dropdownOpen = false
+        
+        local function updateDropdown()
+            for _, child in pairs(dropdownList:GetChildren()) do
+                if child:IsA("TextButton") then
+                    child:Destroy()
+                end
+            end
+            
+            local playerCount = 0
+            for _, plr in pairs(Players:GetPlayers()) do
+                if plr ~= player then
+                    playerCount = playerCount + 1
+                    
+                    local playerBtn = Instance.new("TextButton")
+                    playerBtn.Size = UDim2.new(1, -10, 0, 35)
+                    playerBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+                    playerBtn.Text = "  " .. plr.Name
+                    playerBtn.TextColor3 = Color3.fromRGB(220, 220, 220)
+                    playerBtn.TextSize = 12
+                    playerBtn.Font = Enum.Font.Gotham
+                    playerBtn.TextXAlignment = Enum.TextXAlignment.Left
+                    playerBtn.BorderSizePixel = 0
+                    playerBtn.ZIndex = 202
+                    playerBtn.Parent = dropdownList
+                    
+                    local playerBtnCorner = Instance.new("UICorner")
+                    playerBtnCorner.CornerRadius = UDim.new(0, 6)
+                    playerBtnCorner.Parent = playerBtn
+                    
+                    playerBtn.MouseEnter:Connect(function()
+                        playerBtn.BackgroundColor3 = Color3.fromRGB(150, 150, 255)
+                    end)
+                    
+                    playerBtn.MouseLeave:Connect(function()
+                        playerBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+                    end)
+                    
+                    playerBtn.MouseButton1Click:Connect(function()
+                        selectedPlayer = plr
+                        dropdown.Text = "✓ " .. plr.Name
+                        dropdown.BackgroundColor3 = Color3.fromRGB(100, 200, 100)
+                        
+                        task.wait(0.2)
+                        dropdown.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+                        
+                        dropdownOpen = false
+                        TweenService:Create(dropdownList, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0)}):Play()
+                        task.wait(0.2)
+                        dropdownList.Visible = false
+                        
+                        print("🎯 Joueur sélectionné:", plr.Name)
+                    end)
+                end
+            end
+            
+            dropdownList.CanvasSize = UDim2.new(0, 0, 0, dropdownLayout.AbsoluteContentSize.Y + 5)
+        end
+        
+        dropdown.MouseButton1Click:Connect(function()
+            dropdownOpen = not dropdownOpen
+            
+            if dropdownOpen then
+                updateDropdown()
+                dropdownList.Visible = true
+                local playerCount = #Players:GetPlayers() - 1
+                local targetHeight = math.min(playerCount * 37, 200)
+                TweenService:Create(dropdownList, TweenInfo.new(0.3, Enum.EasingStyle.Back), {
+                    Size = UDim2.new(1, 0, 0, targetHeight)
+                }):Play()
+            else
+                TweenService:Create(dropdownList, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0)}):Play()
+                task.wait(0.2)
+                dropdownList.Visible = false
+            end
+        end)
+        
+        Players.PlayerAdded:Connect(updateDropdown)
+        Players.PlayerRemoving:Connect(function()
+            task.wait(0.1)
+            updateDropdown()
+        end)
+        
+        -- Spacer
+        local spacer = Instance.new("Frame")
+        spacer.Size = UDim2.new(1, 0, 0, 10)
+        spacer.BackgroundTransparency = 1
+        spacer.Parent = contentContainer
+        
+        -- Admin Buttons
+        createButton("🚀 Rocket", contentContainer, function()
+            if not selectedPlayer then
+                warn("⚠️ Sélectionnez un joueur d'abord!")
+                return
+            end
+            
+            if selectedPlayer.Character and selectedPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                local targetHRP = selectedPlayer.Character.HumanoidRootPart
+                local targetHum = selectedPlayer.Character:FindFirstChild("Humanoid")
+                
+                if targetHum then targetHum.PlatformStand = true end
+                
+                local rocket = Instance.new("BodyVelocity")
+                rocket.Velocity = Vector3.new(0, 600, 0)
+                rocket.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+                rocket.Parent = targetHRP
+                
+                local fire = Instance.new("Fire")
+                fire.Size = 20
+                fire.Heat = 25
+                fire.Color = Color3.fromRGB(255, 100, 0)
+                fire.SecondaryColor = Color3.fromRGB(255, 200, 0)
+                fire.Parent = targetHRP
+                
+                local smoke = Instance.new("Smoke")
+                smoke.Size = 15
+                smoke.RiseVelocity = 20
+                smoke.Parent = targetHRP
+                
+                task.wait(4)
+                if targetHum then targetHum.PlatformStand = false end
+                if rocket then rocket:Destroy() end
+                if fire then fire:Destroy() end
+                if smoke then smoke:Destroy() end
+                
+                print("🚀 Rocket appliqué à", selectedPlayer.Name)
+            end
+        end)
+        
+        createButton("🔒 Jail", contentContainer, function()
+            if not selectedPlayer then
+                warn("⚠️ Sélectionnez un joueur d'abord!")
+                return
+            end
+            
+            if selectedPlayer.Character and selectedPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                local targetHRP = selectedPlayer.Character.HumanoidRootPart
+                local jailPos = targetHRP.Position
+                
+                targetHRP.CFrame = CFrame.new(jailPos)
+                targetHRP.Anchored = true
+                
+                local jailModel = Instance.new("Model")
+                jailModel.Name = "Jail_" .. selectedPlayer.Name
+                jailModel.Parent = Workspace
+                
+                for i = 0, 360, 15 do
+                    local bar = Instance.new("Part")
+                    bar.Size = Vector3.new(1, 14, 1)
+                    bar.Position = jailPos + Vector3.new(math.cos(math.rad(i)) * 5, 1, math.sin(math.rad(i)) * 5)
+                    bar.Anchored = true
+                    bar.CanCollide = true
+                    bar.BrickColor = BrickColor.new("Really black")
+                    bar.Material = Enum.Material.DiamondPlate
+                    bar.Parent = jailModel
+                end
+                
+                local floor = Instance.new("Part")
+                floor.Size = Vector3.new(11, 1, 11)
+                floor.Position = jailPos - Vector3.new(0, 6.5, 0)
+                floor.Anchored = true
+                floor.CanCollide = true
+                floor.BrickColor = BrickColor.new("Really black")
+                floor.Material = Enum.Material.Concrete
+                floor.Parent = jailModel
+                
+                local ceiling = Instance.new("Part")
+                ceiling.Size = Vector3.new(11, 1, 11)
+                ceiling.Position = jailPos + Vector3.new(0, 7.5, 0)
+                ceiling.Anchored = true
+                ceiling.CanCollide = true
+                ceiling.BrickColor = BrickColor.new("Really black")
+                ceiling.Material = Enum.Material.Concrete
+                ceiling.Parent = jailModel
+                
+                task.wait(20)
+                targetHRP.Anchored = false
+                jailModel:Destroy()
+                
+                print("🔒 Jail appliqué à", selectedPlayer.Name)
+            end
+        end)
+        
+        createButton("🪤 Trap", contentContainer, function()
+            if not selectedPlayer then
+                warn("⚠️ Sélectionnez un joueur d'abord!")
+                return
+            end
+            
+            if selectedPlayer.Character and selectedPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                local targetHRP = selectedPlayer.Character.HumanoidRootPart
+                local trapPos = targetHRP.Position
+                
+                targetHRP.Anchored = true
+                targetHRP.CFrame = CFrame.new(trapPos)
+                
+                local trapModel = Instance.new("Model")
+                trapModel.Name = "Trap_" .. selectedPlayer.Name
+                trapModel.Parent = Workspace
+                
+                local floor = Instance.new("Part")
+                floor.Size = Vector3.new(14, 1, 14)
+                floor.Position = trapPos - Vector3.new(0, 3.5, 0)
+                floor.Anchored = true
+                floor.CanCollide = true
+                floor.Transparency = 0.2
+                floor.Color = Color3.fromRGB(255, 0, 0)
+                floor.Material = Enum.Material.Neon
+                floor.Parent = trapModel
+                
+                local wallConfigs = {
+                    {size = Vector3.new(14, 18, 2), pos = Vector3.new(0, 6, 7)},
+                    {size = Vector3.new(14, 18, 2), pos = Vector3.new(0, 6, -7)},
+                    {size = Vector3.new(2, 18, 14), pos = Vector3.new(7, 6, 0)},
+                    {size = Vector3.new(2, 18, 14), pos = Vector3.new(-7, 6, 0)}
+                }
+                
+                for _, config in pairs(wallConfigs) do
+                    local wall = Instance.new("Part")
+                    wall.Size = config.size
+                    wall.Position = trapPos + config.pos
+                    wall.Anchored = true
+                    wall.CanCollide = true
+                    wall.Transparency = 0.1
+                    wall.Color = Color3.fromRGB(200, 0, 0)
+                    wall.Material = Enum.Material.Glass
+                    wall.Parent = trapModel
+                end
+                
+                local ceiling = Instance.new("Part")
+                ceiling.Size = Vector3.new(14, 1, 14)
+                ceiling.Position = trapPos + Vector3.new(0, 14.5, 0)
+                ceiling.Anchored = true
+                ceiling.CanCollide = true
+                ceiling.Transparency = 0.2
+                ceiling.Color = Color3.fromRGB(255, 0, 0)
+                ceiling.Material = Enum.Material.Neon
+                ceiling.Parent = trapModel
+                
+                task.wait(15)
+                targetHRP.Anchored = false
+                trapModel:Destroy()
+                
+                print("🪤 Trap appliqué à", selectedPlayer.Name)
+            end
+        end)
+        
+        createButton("💫 Ragdoll", contentContainer, function()
+            if not selectedPlayer then
+                warn("⚠️ Sélectionnez un joueur d'abord!")
+                return
+            end
+            
+            if selectedPlayer.Character then
+                local targetChar = selectedPlayer.Character
+                local targetHum = targetChar:FindFirstChild("Humanoid")
+                local targetHRP = targetChar:FindFirstChild("HumanoidRootPart")
+                
+                if targetHum and targetHRP then
+                    targetHum.PlatformStand = true
+                    targetHum:ChangeState(Enum.HumanoidStateType.Physics)
+                    
+                    for _, joint in pairs(targetChar:GetDescendants()) do
+                        if joint:IsA("Motor6D") and joint.Part0 and joint.Part1 then
+                            local att0 = Instance.new("Attachment", joint.Part0)
+                            local att1 = Instance.new("Attachment", joint.Part1)
+                            att0.CFrame = joint.C0
+                            att1.CFrame = joint.C1
+                            
+                            local socket = Instance.new("BallSocketConstraint")
+                            socket.Attachment0 = att0
+                            socket.Attachment1 = att1
+                            socket.Parent = joint.Parent
+                            
+                            joint.Enabled = false
+                        end
+                    end
+                    
+                    local push = Instance.new("BodyVelocity")
+                    push.Velocity = Vector3.new(math.random(-80, 80), math.random(30, 80), math.random(-80, 80))
+                    push.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+                    push.Parent = targetHRP
+                    
+                    task.wait(1)
+                    if push then push:Destroy() end
+                    
+                    print("💫 Ragdoll appliqué à", selectedPlayer.Name)
+                end
+            end
+        end)
+        
+    elseif tabName == "Misc" then
+        createButton("🔄 Server Hop", contentContainer, function()
+            TeleportService:Teleport(game.PlaceId, player)
+        end)
+        
+        createButton("🗑️ Destroy GUI", contentContainer, function()
+            screenGui:Destroy()
+        end)
+    end
+end
+
+-- Créer les tabs
+local function createTabButton(tabData)
+    local tabButton = Instance.new("TextButton")
+    tabButton.Size = UDim2.new(1, 0, 0, 40)
+    tabButton.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+    tabButton.Text = "  " .. tabData.icon .. "  " .. tabData.name
+    tabButton.TextColor3 = Color3.fromRGB(150, 150, 150)
+    tabButton.TextSize = 14
+    tabButton.Font = Enum.Font.GothamBold
+    tabButton.TextXAlignment = Enum.TextXAlignment.Left
+    tabButton.BorderSizePixel = 0
+    tabButton.Parent = tabsContainer
+    
+    local tabCorner = Instance.new("UICorner")
+    tabCorner.CornerRadius = UDim.new(0, 8)
+    tabCorner.Parent = tabButton
+    
+    tabButtons[tabData.name] = tabButton
+    
+    tabButton.MouseButton1Click:Connect(function()
+        currentTab = tabData.name
+        for name, btn in pairs(tabButtons) do
+            if name == tabData.name then
+                btn.BackgroundColor3 = Color3.fromRGB(150, 150, 255)
+                btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+            else
+                btn.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+                btn.TextColor3 = Color3.fromRGB(150, 150, 150)
+            end
+        end
+        
+        loadTabContent(tabData.name)
+    end)
+    
+    tabButton.MouseEnter:Connect(function()
+        if currentTab ~= tabData.name then
+            TweenService:Create(tabButton, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(40, 40, 50)}):Play()
+        end
+    end)
+    
+    tabButton.MouseLeave:Connect(function()
+        if currentTab ~= tabData.name then
+            TweenService:Create(tabButton, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(30, 30, 40)}):Play()
+        end
+    end)
+    
+    return tabButton
+end
+
+for _, tabData in ipairs(tabs) do
+    createTabButton(tabData)
+end
+
+tabButtons["Movement"].BackgroundColor3 = Color3.fromRGB(150, 150, 255)
+tabButtons["Movement"].TextColor3 = Color3.fromRGB(255, 255, 255)
+
+loadTabContent("Movement")
+
+print("🔵 Tabs créés")
+
+-- Fonction pour vérifier la key
+local function checkKey()
+    print("🔵 Vérification de la key:", keyInput.Text)
+    
+    if keyInput.Text == CORRECT_KEY then
+        print("🟢 Key correcte!")
+        keyStatus.Text = "✓ Key accepted! Loading..."
+        keyStatus.TextColor3 = Color3.fromRGB(100, 255, 100)
+        
+        task.wait(0.5)
+        
+        keyFrame:Destroy()
+        print("🔵 Key frame détruite")
+        
+        task.wait(0.1)
+        
+        hubButton.Visible = true
+        hubButton.Size = UDim2.new(0, 0, 0, 0)
+        
+        print("🟢 Hub button visible!")
+        
+        TweenService:Create(hubButton, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+            Size = UDim2.new(0, 60, 0, 60)
+        }):Play()
+        
+        task.wait(0.5)
+        
+        menuOpen = true
+        mainMenu.Visible = true
+        mainMenu.Size = UDim2.new(0, 0, 0, 0)
+        mainMenu.Position = UDim2.new(0.5, 0, 0.5, 0)
+        
+        print("🟢 Menu visible!")
+        
+        TweenService:Create(mainMenu, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+            Size = UDim2.new(0, 600, 0, 450),
+            Position = UDim2.new(0.5, -300, 0.5, -225)
+        }):Play()
+    else
+        print("🔴 Key incorrecte!")
+        keyStatus.Text = "✗ Invalid key! Try again..."
+        keyStatus.TextColor3 = Color3.fromRGB(255, 100, 100)
+        keyInput.Text = ""
+    end
+end
+
+keyButton.MouseButton1Click:Connect(checkKey)
+keyInput.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        checkKey()
+    end
+end)
+
+print("🔵 Key system configuré")
+
+-- Toggle menu
+local draggingButton = false
+local dragInputButton, dragStartButton, startPosButton
+local hasMoved = false
+
+hubButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        draggingButton = true
+        hasMoved = false
+        dragStartButton = input.Position
+        startPosButton = hubButton.Position
+    end
+end)
+
+hubButton.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInputButton = input
+    end
+end)
+
+hubButton.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        draggingButton = false
+        
+        if not hasMoved then
+            menuOpen = not menuOpen
+            
+            if menuOpen then
+                mainMenu.Visible = true
+                mainMenu.Size = UDim2.new(0, 0, 0, 0)
+                mainMenu.Position = UDim2.new(0.5, 0, 0.5, 0)
+                TweenService:Create(mainMenu, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                    Size = UDim2.new(0, 600, 0, 450),
+                    Position = UDim2.new(0.5, -300, 0.5, -225)
+                }):Play()
+            else
+                TweenService:Create(mainMenu, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+                    Size = UDim2.new(0, 0, 0, 0),
+                    Position = UDim2.new(0.5, 0, 0.5, 0)
+                }):Play()
+                task.wait(0.3)
+                mainMenu.Visible = false
+            end
+        end
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInputButton and draggingButton then
+        local delta = input.Position - dragStartButton
+        if delta.Magnitude > 5 then
+            hasMoved = true
+            hubButton.Position = UDim2.new(startPosButton.X.Scale, startPosButton.X.Offset + delta.X, startPosButton.Y.Scale, startPosButton.Y.Offset + delta.Y)
+        end
+    end
+end)
+
+closeButton.MouseButton1Click:Connect(function()
+    menuOpen = false
+    TweenService:Create(mainMenu, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+        Size = UDim2.new(0, 0, 0, 0),
+        Position = UDim2.new(0.5, 0, 0.5, 0)
+    }):Play()
+    task.wait(0.3)
+    mainMenu.Visible = false
+end)
+
+-- Draggable menu
+local draggingMenu = false
+local dragInputMenu, dragStartMenu, startPosMenu
+
+header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        draggingMenu = true
+        dragStartMenu = input.Position
+        startPosMenu = mainMenu.Position
+    end
+end)
+
+header.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInputMenu = input
+    end
+end)
+
+header.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        draggingMenu = false
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInputMenu and draggingMenu then
+        local delta = input.Position - dragStartMenu
+        mainMenu.Position = UDim2.new(startPosMenu.X.Scale, startPosMenu.X.Offset + delta.X, startPosMenu.Y.Scale, startPosMenu.Y.Offset + delta.Y)
+    end
+end)
+
+print("☁️ Cloud Hub V7 chargé - Script complet!")
+print("🔵 Entrez la key: wnei")
